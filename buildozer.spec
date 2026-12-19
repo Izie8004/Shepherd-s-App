@@ -46,6 +46,10 @@ android.extra_manifest_application_arguments = native/manifest/extra_manifest_ap
 
 # ---- Python for Android ----------------------------------------------------
 p4a.bootstrap = sdl2
+# Use the maintained python-for-android development branch, which supports
+# native Android wheels (including charset-normalizer) in the package install stage.
+p4a.branch = develop
+p4a.commit = 5865575d81d53617784428ee29f57be2716311ea
 
 [buildozer]
 log_level = 2
