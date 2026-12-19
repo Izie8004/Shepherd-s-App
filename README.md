@@ -7,7 +7,7 @@ The app is written in Python with Kivy 2.3.1. It runs as a desktop preview on Wi
 ## What the app does
 
 - **Dashboard** – greeting, date, today's reminders, overdue reminders, care follow-ups, and recent activity.
-- **Members** – add or edit a member on the phone, including phone number, address, status (New Convert, Member, Visitor), notes, and next steps. Each new convert can get a 3-day follow-up reminder.
+- **Members** – add or edit a member on the phone, including phone number, address, status (New Convert, Member, Visitor), notes, and next steps. Import members in bulk from an `.xlsx` workbook or an Access `.accdb` database. Each new convert added individually can get a 3-day follow-up reminder.
 - **Member record** – three tabs: overview and quick actions, care history, and giving history.
 - **Reminders** – one-off and repeating reminders (daily, weekly, every two weeks, monthly) with category, member link, notes, and due date and time. Reminders can be marked done or snoozed for 15 minutes, 1 hour, or a chosen time.
 - **Records**
@@ -19,12 +19,14 @@ The app is written in Python with Kivy 2.3.1. It runs as a desktop preview on Wi
 
 ## Run on a computer (desktop preview)
 
-Requirements: Python 3.11 or newer and Kivy 2.3.1.
+Requirements: Python 3.11 or newer, Kivy 2.3.1, Plyer 2.1.0, and access-parser 0.0.6.
 
 ```bash
-python -m pip install "kivy==2.3.1"
+python -m pip install "kivy==2.3.1" "plyer==2.1.0" "access-parser==0.0.6"
 python main.py
 ```
+
+On the **Members** tab, choose **Import** and select an `.xlsx` workbook or `.accdb` file. Excel imports read the first worksheet; Access imports ask which table to use. Column headers such as Full Name, Phone, Email, Address, Status, Joined Date, Birthday, and Notes are matched automatically. Rows without a name or with an invalid email are skipped, and duplicate email addresses or matching name-and-phone pairs are not imported again. Legacy `.xls` workbooks should be saved as `.xlsx` first. Imported entries do not automatically create follow-up reminders.
 
 The desktop window is phone-shaped (390 × 740 by default). On Windows you can use `py -3.11` in place of `python`.
 

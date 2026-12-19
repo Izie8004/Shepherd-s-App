@@ -14,7 +14,7 @@ source.include_exts = py,png,jpg,kv,atlas,ttf,txt
 source.exclude_dirs = scripts, screenshots, native, tests, .github, .freebuff, bin, .buildozer, __pycache__, build, dist, venv, .venv
 
 # ---- Python dependencies ---------------------------------------------------
-requirements = python3,kivy==2.3.1,sqlite3,pyjnius,android
+requirements = python3,kivy==2.3.1,sqlite3,pyjnius,android,access-parser==0.0.6
 
 # ---- Look and feel ---------------------------------------------------------
 presplash.filename = %(source.dir)s/assets/presplash.png
