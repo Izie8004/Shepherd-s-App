@@ -1,13 +1,17 @@
 """Members list, member profile, and add/edit form."""
 
+import os
 from datetime import date, datetime, time, timedelta
 
 from kivy.clock import Clock
+from kivy.core.window import Window
 from kivy.metrics import dp, sp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.scrollview import ScrollView
+from kivy.utils import platform
 
-from ..dialogs import confirm_dialog, date_time_dialog
+from ..dialogs import AppModal, confirm_dialog, date_time_dialog
+from ..member_import import normalize_import_rows, open_access_database, read_access_table, read_xlsx
 from ..models import (
     days_ago_text, first_name, fmt_date, fmt_date_long, fmt_date_medium, fmt_date_short, fmt_time,
     human_date, now_local, parse_date, parse_dt, relative_moment,
@@ -61,6 +65,11 @@ class MembersScreen(BaseScreen):
         self.subtitle_label = WrapLabel(text="", font_size=sp(12.5), color=MUTED)
         texts.add_widget(self.subtitle_label)
         head.add_widget(texts)
+        import_btn = PillButton(text="Import", icon_name="file_upload", label_size=12.5, fixed_height=38, radius=19,
+                                bg_color=PRIMARY_SOFT, fg_color=PRIMARY, size_hint=(None, None))
+        import_btn.width = dp(94)
+        import_btn.bind(on_release=self._start_import)
+        head.add_widget(import_btn)
         add_btn = PillButton(text="Add", icon_name="add", label_size=12.5, fixed_height=38, radius=19,
                              size_hint=(None, None))
         add_btn.width = dp(82)
@@ -150,6 +159,153 @@ class MembersScreen(BaseScreen):
 
     def _clear_search(self):
         self.search.input.text = ""
+
+    def _start_import(self, *_):
+        if platform == "android":
+            self._start_android_import()
+            return
+
+        try:
+            from plyer import filechooser
+            self._import_selection_seen = False
+            selection = filechooser.open_file(on_selection=self._on_import_file)
+            if selection and not self._import_selection_seen:
+                self._on_import_file(selection)
+        except Exception as exc:
+            show_toast("Could not open the file chooser: %s" % exc)
+
+    def _start_android_import(self):
+        if getattr(self, "_android_import_pending", False):
+            return
+        from android import activity
+        from jnius import autoclass
+
+        self._android_import_pending = True
+        self._android_activity = activity
+        self._android_import_request_code = 37281
+        activity.bind(on_activity_result=self._on_android_import_result)
+        try:
+            intent_class = autoclass("android.content.Intent")
+            intent = intent_class(intent_class.ACTION_OPEN_DOCUMENT)
+            intent.addCategory(intent_class.CATEGORY_OPENABLE)
+            intent.setType("*/*")
+            autoclass("org.kivy.android.PythonActivity").mActivity.startActivityForResult(
+                intent, self._android_import_request_code,
+            )
+        except Exception as exc:
+            activity.unbind(on_activity_result=self._on_android_import_result)
+            self._android_import_pending = False
+            show_toast("Could not open the file picker: %s" % exc)
+
+    def _on_android_import_result(self, request_code, result_code, data):
+        if request_code != self._android_import_request_code:
+            return
+        self._android_activity.unbind(on_activity_result=self._on_android_import_result)
+        self._android_import_pending = False
+        if data is None:
+            return
+
+        from jnius import autoclass
+
+        if result_code != autoclass("android.app.Activity").RESULT_OK:
+            return
+        cached_path = None
+        try:
+            bridge = autoclass("org.shepherdsdesk.app.importer.MemberImportBridge")
+            cached_path = str(bridge.copyUriToCache(data.getData()))
+            self._on_import_file([cached_path])
+        except Exception as exc:
+            show_toast("Could not read the selected file: %s" % exc)
+        finally:
+            if cached_path and os.path.exists(cached_path):
+                os.remove(cached_path)
+
+    def _on_import_file(self, selection):
+        self._import_selection_seen = True
+        if not selection:
+            return
+        path = selection[0] if isinstance(selection, (list, tuple)) else selection
+        if not isinstance(path, str) or not path:
+            return
+        extension = os.path.splitext(path)[1].lower()
+        try:
+            if extension in (".xlsx", ".xlsm"):
+                headers, records = read_xlsx(path)
+                self._prepare_member_import(headers, records, os.path.basename(path), "first worksheet")
+            elif extension == ".accdb":
+                database = open_access_database(path)
+                tables = sorted(
+                    name for name in database.catalog
+                    if not str(name).casefold().startswith("msys")
+                )
+                if not tables:
+                    raise ValueError("No user tables were found in this Access database.")
+                self._choose_import_table(path, database, tables)
+            else:
+                raise ValueError("Choose an .xlsx Excel workbook or an .accdb Access database.")
+        except Exception as exc:
+            show_toast("Import failed: %s" % exc)
+
+    def _choose_import_table(self, path, database, tables):
+        card = Card(padding=dp(16), spacing=dp(9), radius=20, auto_height=False,
+                    fixed_height=min(Window.height * 0.84, dp(620)))
+        card.add_widget(Txt(text="Choose a member table", font_name=FONT_EXTRABOLD, font_size=sp(17), color=INK,
+                            size_hint_y=None, height=dp(25)))
+        card.add_widget(WrapLabel(
+            text="Select the Access table that contains your member records.",
+            font_size=sp(12), color=MUTED,
+        ))
+        scroll = ScrollView(bar_width=dp(3), do_scroll_x=False)
+        options = vbox(spacing=dp(7))
+        scroll.add_widget(options)
+        for table_name in tables:
+            button = PillButton(text=table_name, icon_name="table_view", label_size=12.5, fixed_height=42,
+                                bg_color=PRIMARY_SOFT, fg_color=PRIMARY)
+            button.bind(on_release=lambda *_args, name=table_name: self._import_access_table(
+                path, database, name, modal,
+            ))
+            options.add_widget(button)
+        card.add_widget(scroll)
+        cancel = PillButton(text="Cancel", label_size=12.5, fixed_height=40, bg_color=SURFACE_ALT, fg_color=INK_SOFT)
+        cancel.bind(on_release=lambda *_: modal.dismiss())
+        card.add_widget(cancel)
+        modal = AppModal(card, width_ratio=0.92, max_width=420)
+        modal.open()
+
+    def _import_access_table(self, path, database, table_name, modal):
+        modal.dismiss()
+        try:
+            headers, records = read_access_table(database, table_name)
+            self._prepare_member_import(headers, records, os.path.basename(path), "table %s" % table_name)
+        except Exception as exc:
+            show_toast("Import failed: %s" % exc)
+
+    def _prepare_member_import(self, headers, records, filename, source):
+        members, invalid = normalize_import_rows(headers, records)
+        if not members:
+            show_toast("No valid members found. Check the name column and source rows.")
+            return
+        confirm_dialog(
+            "Import members?",
+            "%d rows are ready from %s in %s. %d row%s with a missing name or invalid email will be skipped. "
+            "Existing contacts will not be added again. Imported records do not schedule follow-up reminders." % (
+                len(members), source, filename, invalid, "" if invalid == 1 else "s",
+            ),
+            "Import %d members" % len(members),
+            icon_name="file_upload",
+            on_confirm=lambda: self._save_import(members, invalid),
+        )
+
+    def _save_import(self, members, invalid):
+        added, duplicates = self.db.import_members(members)
+        self.scheduler.sync_all()
+        self.refresh()
+        message = "Imported %d member%s" % (added, "" if added == 1 else "s")
+        if duplicates:
+            message += " · %d duplicate%s skipped" % (duplicates, "" if duplicates == 1 else "s")
+        if invalid:
+            message += " · %d invalid row%s skipped" % (invalid, "" if invalid == 1 else "s")
+        show_toast(message + ".")
 
     def _member_card(self, member):
         card = TouchCard(padding=[dp(12), dp(11), dp(10), dp(11)], radius=16, spacing=0)

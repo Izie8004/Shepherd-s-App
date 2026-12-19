@@ -360,6 +360,61 @@ class Database:
         self.conn.commit()
         return member_id
 
+    def import_members(self, members):
+        """Insert an import batch atomically, skipping identifiable duplicates."""
+        now = fmt_dt(now_local())
+
+        def duplicate_keys(member):
+            name = (member.get("full_name") or "").strip().casefold()
+            email = (member.get("email") or "").strip().casefold()
+            phone = "".join(char for char in (member.get("phone") or "") if char.isdigit())
+            keys = set()
+            if email:
+                keys.add(("email", email))
+            if name and phone:
+                keys.add(("phone", name, phone))
+            return keys
+
+        existing_keys = {
+            key
+            for row in self.conn.execute("SELECT full_name, phone, email FROM members")
+            for key in duplicate_keys(dict(row))
+        }
+        added = 0
+        duplicates = 0
+        with self.conn:
+            for data in members:
+                keys = duplicate_keys(data)
+                if keys.intersection(existing_keys):
+                    duplicates += 1
+                    continue
+                status = data.get("status") or "Member"
+                cur = self.conn.execute(
+                    "INSERT INTO members(full_name, phone, email, address, status, joined_date, birthday, notes, created_at, updated_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        (data.get("full_name") or "").strip(),
+                        (data.get("phone") or "").strip(),
+                        (data.get("email") or "").strip(),
+                        (data.get("address") or "").strip(),
+                        status,
+                        fmt_date(data["joined_date"]) if data.get("joined_date") else date.today().isoformat(),
+                        fmt_date(data["birthday"]) if data.get("birthday") else "",
+                        (data.get("notes") or "").strip(),
+                        now,
+                        now,
+                    ),
+                )
+                if status == "New Convert":
+                    self.conn.execute(
+                        "INSERT INTO care_logs(member_id, kind, occurred_at, notes, created_at) "
+                        "VALUES (?, 'Note', ?, ?, ?)",
+                        (cur.lastrowid, now, "Joined the church family as a new convert.", now),
+                    )
+                existing_keys.update(keys)
+                added += 1
+        return added, duplicates
+
     def update_member(self, member_id, data):
         now = fmt_dt(now_local())
         self.conn.execute(
