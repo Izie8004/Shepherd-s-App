@@ -37,7 +37,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: platform-tools platforms;android-33 build-tools;33.0.2
+          packages: platform-tools platforms;android-33 build-tools;33.0.2 ndk;25.2.9519653
 
       - name: Install Android SDK components
         run: |
@@ -45,7 +45,8 @@ jobs:
           sdkmanager \
             "platform-tools" \
             "platforms;android-33" \
-            "build-tools;33.0.2"
+            "build-tools;33.0.2" \
+            "ndk;25.2.9519653"
 
       - name: Install Buildozer
         run: |
@@ -61,6 +62,9 @@ jobs:
       - name: Build debug APK
         run: |
           export ANDROIDSDK="$ANDROID_SDK_ROOT"
+          export ANDROIDNDK="$ANDROID_SDK_ROOT/ndk/25.2.9519653"
+          test -x "$ANDROIDSDK/build-tools/33.0.2/aidl"
+          test -d "$ANDROIDNDK"
           buildozer android debug
 
       - name: Upload APK
