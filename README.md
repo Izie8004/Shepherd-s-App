@@ -19,10 +19,10 @@ The app is written in Python with Kivy 2.3.1. It runs as a desktop preview on Wi
 
 ## Run on a computer (desktop preview)
 
-Requirements: Python 3.11 or newer, Kivy 2.3.1, Plyer 2.1.0, and access-parser 0.0.6.
+Requirements: Python 3.11 or newer, Kivy 2.3.1, Plyer 2.1.0, and access-parser 0.0.4.
 
 ```bash
-python -m pip install "kivy==2.3.1" "plyer==2.1.0" "access-parser==0.0.6"
+python -m pip install "kivy==2.3.1" "plyer==2.1.0" "access-parser==0.0.4"
 python main.py
 ```
 
