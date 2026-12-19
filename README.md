@@ -79,7 +79,7 @@ assets/
 native/
   android/org/shepherdsdesk/app/reminders/
                             AlarmManager bridge, receivers, notifications, store
-  manifest/extra_manifest_application.xml
+  manifest/extra_manifest.xml
 scripts/                    Development, visual check, and asset helpers
 buildozer.spec              Android APK build configuration
 .github/workflows/build-android.yml
