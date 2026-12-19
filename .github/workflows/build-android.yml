@@ -59,6 +59,15 @@ jobs:
           path: ~/.buildozer
           key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
 
+      - name: Configure Buildozer SDK paths
+        run: |
+          test -x "$ANDROID_SDK_ROOT/build-tools/33.0.2/aidl"
+          test -d "$ANDROID_SDK_ROOT/ndk/25.2.9519653"
+          sed -i \
+            "/^android.build_tools_version =/a android.sdk_path = ${ANDROID_SDK_ROOT}\nandroid.ndk_path = ${ANDROID_SDK_ROOT}/ndk/25.2.9519653" \
+            buildozer.spec
+          grep -nE "^android\.(build_tools_version|sdk_path|ndk_path) =" buildozer.spec
+
       - name: Build debug APK
         run: |
           export ANDROIDSDK="$ANDROID_SDK_ROOT"
