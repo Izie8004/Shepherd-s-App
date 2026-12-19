@@ -73,6 +73,13 @@ jobs:
         run: |
           test -x "$ANDROID_SDK_ROOT/build-tools/33.0.2/aidl"
           test -d "$ANDROID_SDK_ROOT/ndk/25.2.9519653"
+          llvm_prebuilt_dir="$ANDROID_SDK_ROOT/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64"
+          # python-for-android's libthorvg recipe looks for clang runtimes under lib/clang.
+          if [ ! -e "$llvm_prebuilt_dir/lib/clang" ] && [ -d "$llvm_prebuilt_dir/lib64/clang" ]; then
+            mkdir -p "$llvm_prebuilt_dir/lib"
+            ln -s "$llvm_prebuilt_dir/lib64/clang" "$llvm_prebuilt_dir/lib/clang"
+          fi
+          test -n "$(find -L "$llvm_prebuilt_dir/lib/clang" -path '*/lib/linux/aarch64/libomp.so' -print -quit)"
           sed -i \
             "/^android.build_tools_version =/a android.sdk_path = ${ANDROID_SDK_ROOT}\nandroid.ndk_path = ${ANDROID_SDK_ROOT}/ndk/25.2.9519653" \
             buildozer.spec
