@@ -42,7 +42,7 @@ android.logcat_filters = *:S python:D
 
 # Native reminder bridge (AlarmManager, notification actions, boot restore).
 android.add_src = native/android
-android.extra_manifest_application_arguments = native/manifest/extra_manifest_application.xml
+android.extra_manifest_xml = native/manifest/extra_manifest.xml
 
 # ---- Python for Android ----------------------------------------------------
 p4a.bootstrap = sdl2
