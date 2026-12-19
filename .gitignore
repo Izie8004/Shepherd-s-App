@@ -1,0 +1,27 @@
+# Build output and build caches
+bin/
+.buildozer/
+build/
+dist/
+*.apk
+*.aab
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local databases and backups
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+shepherds_desk.db
+
+# Local environment
+.venv/
+venv/
+.env
+
+# Screenshots from visual checks
+screenshots/
