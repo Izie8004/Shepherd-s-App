@@ -1,7 +1,7 @@
 [app]
 
 # ---- Application -----------------------------------------------------------
-title = Shepherd's Desk
+title = Shepherds Desk
 package.name = app
 package.domain = org.shepherdsdesk
 version = 1.0.0
