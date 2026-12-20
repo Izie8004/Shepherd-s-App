@@ -24,6 +24,8 @@ DEFAULT_SETTINGS = {
     "pastor_name": "Pastor",
     "church_name": "",
     "currency": "$",
+    "theme_mode": "light",
+    "onboarded": "0",
 }
 
 CARE_RULES = {
@@ -837,10 +839,13 @@ class Database:
             "care_logs", "members",
         ):
             self.conn.execute("DELETE FROM %s" % table)
+        # The light/dark choice is a device preference, not church data, so it survives an erase.
+        theme_mode = self.get_setting("theme_mode", DEFAULT_SETTINGS["theme_mode"])
         self.conn.execute("DELETE FROM settings")
         self.conn.commit()
         for key, value in DEFAULT_SETTINGS.items():
-            self.conn.execute("INSERT INTO settings(key, value) VALUES (?, ?)", (key, value))
+            self.conn.execute("INSERT INTO settings(key, value) VALUES (?, ?)",
+                              (key, theme_mode if key == "theme_mode" else value))
         self.conn.commit()
 
     def is_empty(self):

@@ -10,13 +10,13 @@ from ..theme import (
     ACCENT_DARK, ACCENT_SOFT, ASSET_DIR, DANGER, DANGER_DARK, DANGER_SOFT, FONT_BOLD, FONT_EXTRABOLD,
     FONT_MEDIUM, FONT_SEMIBOLD, INFO, INFO_SOFT, INK, INK_SOFT, LINE, MUTED, MUTED_LIGHT, NEUTRAL_SOFT,
     PRIMARY, PRIMARY_SOFT, PRIMARY_TINT, SUCCESS, SUCCESS_SOFT, SURFACE, SURFACE_ALT, TRANSPARENT,
-    WHITE, with_alpha,
+    WHITE, current_theme, with_alpha,
 )
 from ..widgets import (
     AppInput, Badge, Card, IconBadge, PillButton, Txt, WrapLabel, banner, form_field, hbox, section_header,
     show_toast, vbox,
 )
-from .base import BaseScreen, root_scroll, tab_header
+from .base import BaseScreen, make_chip_row, root_scroll, tab_header
 
 
 class SettingsScreen(BaseScreen):
@@ -40,6 +40,14 @@ class SettingsScreen(BaseScreen):
         profile.add_widget(save_btn)
         self.content.add_widget(profile)
 
+        self.content.add_widget(section_header("Appearance"))
+        look = Card(padding=dp(14), spacing=dp(11), radius=18)
+        theme_row, self.theme_chips = make_chip_row(
+            [("light", "Light"), ("dark", "Dark")], current_theme(), lambda mode: self.app.set_theme(mode),
+        )
+        look.add_widget(form_field("Theme", theme_row, helper="Dark mode is easier on the eyes at night."))
+        self.content.add_widget(look)
+
         self.content.add_widget(section_header("Reminders & notifications"))
         self.notify_holder = vbox(spacing=0)
         self.content.add_widget(self.notify_holder)
@@ -61,6 +69,8 @@ class SettingsScreen(BaseScreen):
             self.church_input.text = settings.get("church_name") or ""
         if not self.currency_input.focus:
             self.currency_input.text = settings.get("currency") or "$"
+        for mode, chip in self.theme_chips.items():
+            chip.selected = (mode == current_theme())
         self._rebuild_notifications()
         self._rebuild_data_card()
 

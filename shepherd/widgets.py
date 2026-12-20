@@ -25,10 +25,10 @@ from .icons import icon
 from .models import initials
 from .theme import (
     ACCENT, ACCENT_DARK, ACCENT_SOFT, BG, DANGER, DANGER_SOFT, FONT_BOLD, FONT_EXTRABOLD,
-    FONT_MEDIUM, FONT_REGULAR, FONT_SEMIBOLD, ICON_FONT, INFO, INFO_SOFT, INK, INK_SOFT,
+    FONT_MEDIUM, FONT_REGULAR, FONT_SEMIBOLD, HERO_BG, ICON_FONT, INFO, INFO_SOFT, INK, INK_SOFT,
     LINE, LINE_DARK, MUTED, MUTED_LIGHT, NEUTRAL_SOFT, PRIMARY, PRIMARY_DARK, PRIMARY_MID,
     PRIMARY_SOFT, PRIMARY_TINT, PURPLE, PURPLE_SOFT, SUCCESS, SUCCESS_SOFT, SURFACE,
-    SURFACE_ALT, TRANSPARENT, WHITE, avatar_colors, with_alpha,
+    SURFACE_ALT, TOAST_BG, TRANSPARENT, WHITE, avatar_colors, with_alpha,
 )
 
 KV = """
@@ -512,7 +512,7 @@ class TouchCard(ButtonBehavior, Card):
 
 
 class HeroCard(BoxLayout):
-    bg_color = ListProperty(PRIMARY)
+    bg_color = ListProperty(HERO_BG)
     radius = NumericProperty(24)
 
     def __init__(self, **kwargs):
@@ -918,7 +918,7 @@ class _Toast(BoxLayout):
                           width=self.width - dp(15 + 17 + 9 + 20), size_hint_x=None)
         self.add_widget(label)
         with self.canvas.before:
-            Color(*INK)
+            Color(*TOAST_BG)
             self._rect = RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(14)])
         self.bind(pos=self._sync, size=self._sync)
         self._sync()

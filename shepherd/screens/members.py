@@ -209,16 +209,25 @@ class MembersScreen(BaseScreen):
 
         if result_code != autoclass("android.app.Activity").RESULT_OK:
             return
+        # This callback runs on Android's UI thread. Copy the file here, then hand
+        # everything that touches Kivy widgets (dialogs, toasts) to Kivy's main thread.
         cached_path = None
         try:
             bridge = autoclass("org.shepherdsdesk.app.importer.MemberImportBridge")
             cached_path = str(bridge.copyUriToCache(data.getData()))
-            self._on_import_file([cached_path])
         except Exception as exc:
-            show_toast("Could not read the selected file: %s" % exc)
-        finally:
-            if cached_path and os.path.exists(cached_path):
-                os.remove(cached_path)
+            message = "Could not read the selected file: %s" % exc
+            Clock.schedule_once(lambda *_: show_toast(message), 0)
+            return
+
+        def run_import(*_):
+            try:
+                self._on_import_file([cached_path])
+            finally:
+                if os.path.exists(cached_path):
+                    os.remove(cached_path)
+
+        Clock.schedule_once(run_import, 0)
 
     def _on_import_file(self, selection):
         self._import_selection_seen = True

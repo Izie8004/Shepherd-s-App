@@ -56,8 +56,74 @@ PURPLE = rgba("#6A5A9E")
 PURPLE_SOFT = rgba("#EFECF8")
 NEUTRAL_SOFT = rgba("#F0EEEA")
 WHITE = rgba("#FFFFFF")
+HERO_BG = rgba("#1F4B43")
+TOAST_BG = rgba("#18282D")
 TRANSPARENT = [0.0, 0.0, 0.0, 0.0]
 OVERLAY = [0.04, 0.10, 0.10, 0.48]
+
+# Light and dark modes ------------------------------------------------------
+# Every module imports the colours above by name, so switching modes rewrites
+# these lists in place instead of rebinding the names. Widgets created after a
+# switch pick up the new values (the app rebuilds its screens when you switch).
+_THEMED = (
+    "BG", "SURFACE", "SURFACE_ALT", "INK", "INK_SOFT", "MUTED", "MUTED_LIGHT", "LINE", "LINE_DARK",
+    "PRIMARY", "PRIMARY_DARK", "PRIMARY_MID", "PRIMARY_SOFT", "PRIMARY_TINT",
+    "ACCENT", "ACCENT_DARK", "ACCENT_SOFT", "GOLD",
+    "DANGER", "DANGER_DARK", "DANGER_SOFT", "INFO", "INFO_SOFT", "SUCCESS", "SUCCESS_SOFT",
+    "PURPLE", "PURPLE_SOFT", "NEUTRAL_SOFT", "HERO_BG", "TOAST_BG",
+)
+THEME_MODES = ("light", "dark")
+_LIGHT_PALETTE = {name: list(globals()[name]) for name in _THEMED}
+_DARK_PALETTE = {name: rgba(value) for name, value in {
+    "BG": "#10191B",
+    "SURFACE": "#182427",
+    "SURFACE_ALT": "#1D2B2E",
+    "INK": "#EAF0EE",
+    "INK_SOFT": "#C5D2D0",
+    "MUTED": "#9AABA9",
+    "MUTED_LIGHT": "#6F8280",
+    "LINE": "#2A3A3D",
+    "LINE_DARK": "#3A4C4F",
+    "PRIMARY": "#3A9883",
+    "PRIMARY_DARK": "#2C7A69",
+    "PRIMARY_MID": "#348C78",
+    "PRIMARY_SOFT": "#173029",
+    "PRIMARY_TINT": "#142824",
+    "ACCENT": "#E0A752",
+    "ACCENT_DARK": "#EDB964",
+    "ACCENT_SOFT": "#352A14",
+    "GOLD": "#E8BB6E",
+    "DANGER": "#D4634C",
+    "DANGER_DARK": "#F09A86",
+    "DANGER_SOFT": "#3A201B",
+    "INFO": "#6FA6CF",
+    "INFO_SOFT": "#172A38",
+    "SUCCESS": "#3FA57C",
+    "SUCCESS_SOFT": "#153027",
+    "PURPLE": "#A394D6",
+    "PURPLE_SOFT": "#2A2540",
+    "NEUTRAL_SOFT": "#222F32",
+    "HERO_BG": "#1D4A41",
+    "TOAST_BG": "#2E3F43",
+}.items()}
+_current_mode = "light"
+
+
+def current_theme():
+    return _current_mode
+
+
+def apply_theme(mode):
+    """Switch every shared colour to the 'light' or 'dark' palette. Returns the mode applied."""
+    global _current_mode
+    if mode not in THEME_MODES:
+        mode = "light"
+    palette = _DARK_PALETTE if mode == "dark" else _LIGHT_PALETTE
+    for name, value in palette.items():
+        globals()[name][:] = value
+    _current_mode = mode
+    return mode
+
 
 # Fonts ---------------------------------------------------------------------
 FONT_REGULAR = "Manrope-Regular"
@@ -96,9 +162,21 @@ AVATAR_PALETTE = [
 ]
 
 
+DARK_AVATAR_PALETTE = [
+    (rgba("#1D3A33"), rgba("#7CCBB8")),
+    (rgba("#3A2D14"), rgba("#E6B264")),
+    (rgba("#1B3040"), rgba("#82B4DA")),
+    (rgba("#3B2219"), rgba("#EE9C85")),
+    (rgba("#2B2641"), rgba("#B4A7E0")),
+    (rgba("#25331A"), rgba("#A5C97E")),
+    (rgba("#3A2132"), rgba("#E39DC0")),
+]
+
+
 def avatar_colors(name):
+    palette = DARK_AVATAR_PALETTE if _current_mode == "dark" else AVATAR_PALETTE
     key = sum(ord(ch) for ch in (name or "?"))
-    return AVATAR_PALETTE[key % len(AVATAR_PALETTE)]
+    return palette[key % len(palette)]
 
 
 CARE_META = {

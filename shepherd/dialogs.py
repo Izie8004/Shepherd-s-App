@@ -23,7 +23,7 @@ from .theme import (
 )
 from .widgets import (
     AppButton, AppInput, Avatar, Badge, Card, Chip, DayCell, Icon, IconBadge, IconButton, PillButton,
-    PickerField, SearchField, Txt, TouchCard, WrapLabel, hbox, vbox,
+    PickerField, SearchField, Txt, TouchCard, WrapLabel, form_field, hbox, show_toast, vbox,
 )
 
 
@@ -151,6 +151,37 @@ def confirm_dialog(title, message, confirm_text="Confirm", cancel_text="Cancel",
 
     card.add_widget(_action_row(confirm_text, confirm, cancel_text, cancel, danger=danger))
     modal.open()
+    return modal
+
+
+def welcome_dialog(on_save):
+    """First-launch prompt asking for the user's name. Calls on_save(name) once a name is entered."""
+    card = Card(padding=dp(22), spacing=dp(13), radius=24)
+    modal = AppModal(card, width_ratio=0.9, max_width=400, auto_dismiss=False)
+
+    card.add_widget(IconBadge("church", diameter=52, icon_size=26, radius=16, bg_color=PRIMARY_SOFT, fg_color=PRIMARY))
+    card.add_widget(WrapLabel(text="Welcome to Shepherd's Desk", font_name=FONT_EXTRABOLD, font_size=sp(19), color=INK))
+    card.add_widget(WrapLabel(
+        text="Your reminders, members, visits, and giving stay private on this device. First, what should we call you?",
+        font_size=sp(13), color=MUTED,
+    ))
+    name_input = AppInput(hint_text="e.g. Pastor John")
+    card.add_widget(form_field("Your name", name_input, helper="Used in your daily greeting. You can change it later in Settings."))
+
+    def submit(*_):
+        name = " ".join(name_input.text.split())
+        if not name:
+            show_toast("Please enter your name to continue.")
+            return
+        modal.dismiss(animation=False)
+        on_save(name)
+
+    name_input.bind(on_text_validate=submit)
+    button = PillButton(text="Get started", icon_name="arrow_forward", label_size=13.5, fixed_height=46)
+    button.bind(on_release=submit)
+    card.add_widget(button)
+    modal.open()
+    Clock.schedule_once(lambda *_: setattr(name_input, "focus", True), 0.35)
     return modal
 
 
